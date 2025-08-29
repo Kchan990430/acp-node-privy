@@ -1,8 +1,10 @@
 import ACP_ABI from "./acpAbi";
 import AcpClient from "./acpClient";
-import AcpContractClient, { AcpJobPhases, MemoType, FeeType } from "./acpContractClientV2";
+// import AcpContractClient from "./acpContractClient"; // Temporarily disabled due to ESM import issues
+import AcpContractClientV2 from "./acpContractClientV2";
 import AcpJob from "./acpJob";
 import AcpMemo from "./acpMemo";
+import { BaseContractClient, AcpJobPhases, MemoType, FeeType } from "./baseContractClient";
 import {
   AcpAgentSort,
   PayloadType,
@@ -57,12 +59,18 @@ export type {
 
 // Export values
 export {
-  AcpContractClient,
+  // Contract Clients
+  BaseContractClient,
+  // AcpContractClient, // Temporarily disabled due to ESM import issues
+  AcpContractClientV2,
+  // Configurations
   baseSepoliaAcpConfig,
   baseAcpConfig,
+  // Enums
   AcpJobPhases,
   MemoType,
   FeeType,
+  // Core Classes
   AcpJob,
   AcpMemo,
   ACP_ABI,

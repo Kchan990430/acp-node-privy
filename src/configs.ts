@@ -12,8 +12,13 @@ type AcpContractConfig = {
   priorityFeeMultiplier: number;
   maxFeePerGas: number;
   maxPriorityFeePerGas: number;
+  // Gas sponsorship fields (existing)
   paymasterUrl?: string;
   bundlerUrl?: string;
+  // Relay transaction fields (new for V2)
+  privyRelayUrl?: string;
+  privyAppId?: string;
+  privyAppSecret?: string;
 };
 
 const baseSepoliaAcpConfig: AcpContractConfig = {
@@ -28,8 +33,12 @@ const baseSepoliaAcpConfig: AcpContractConfig = {
   maxFeePerGas: 20000000,
   maxPriorityFeePerGas: 21000000,
   // Optional: Configure with your Pimlico API key for gas sponsorship
-  // paymasterUrl: "https://api.pimlico.io/v2/base-sepolia/rpc?apikey=YOUR_API_KEY",
-  // bundlerUrl: "https://api.pimlico.io/v1/base-sepolia/rpc?apikey=YOUR_API_KEY",
+  paymasterUrl: "https://api.pimlico.io/v2/84532/rpc?apikey=pim_BiC9zQWYZd7LuGbAvsoJn8",
+  bundlerUrl: "https://api.pimlico.io/v2/84532/rpc?apikey=pim_BiC9zQWYZd7LuGbAvsoJn8",
+  // Relay transaction configuration (for V2 client)
+  privyRelayUrl: "https://acpx.virtuals.gg/api/privy/proxy/relay-transaction",
+  privyAppId: "clsakj3e205soyepnl23x2itv",
+  privyAppSecret: "2dmiVcGordXrBnvBDDQSuWHHB1iRGwEJm754d8t1WxFKpAwr9z3Na66TLoKmcpryx3rAwtQx2FMY1w3WZnkmvFLv",
 };
 
 const baseAcpConfig: AcpContractConfig = {
@@ -43,6 +52,9 @@ const baseAcpConfig: AcpContractConfig = {
   priorityFeeMultiplier: 2,
   maxFeePerGas: 20000000,
   maxPriorityFeePerGas: 21000000,
+  // Relay transaction configuration (for V2 client)
+  privyRelayUrl: "https://acpx.virtuals.gg/api/privy/proxy/relay-transaction",
+  privyAppId: "clsakj3e205soyepnl23x2itv",
 };
 
 export type { AcpContractConfig };

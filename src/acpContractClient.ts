@@ -7,70 +7,30 @@ import {
 import { AcpContractConfig, baseAcpConfig } from "./configs";
 import ACP_ABI from "./acpAbi";
 import {
-  createPublicClient,
   decodeEventLog,
   encodeFunctionData,
   erc20Abi,
   fromHex,
-  http,
   parseUnits,
-  PublicClient,
+  Hash,
 } from "viem";
-import { publicActionsL2 } from "viem/op-stack";
+import { BaseContractClient, MemoType, AcpJobPhases, FeeType } from "./baseContractClient";
 
-export enum MemoType {
-  MESSAGE,
-  CONTEXT_URL,
-  IMAGE_URL,
-  VOICE_URL,
-  OBJECT_URL,
-  TXHASH,
-  PAYABLE_REQUEST,
-  PAYABLE_TRANSFER,
-  PAYABLE_TRANSFER_ESCROW,
-}
-
-export enum AcpJobPhases {
-  REQUEST = 0,
-  NEGOTIATION = 1,
-  TRANSACTION = 2,
-  EVALUATION = 3,
-  COMPLETED = 4,
-  REJECTED = 5,
-  EXPIRED = 6,
-}
-
-export enum FeeType {
-  NO_FEE,
-  IMMEDIATE_FEE,
-  DEFERRED_FEE,
-}
-
-class AcpContractClient {
+class AcpContractClient extends BaseContractClient {
   private MAX_RETRIES = 3;
 
   private _sessionKeyClient: ModularAccountV2Client | undefined;
-  private chain;
-  private contractAddress: Address;
   private paymentTokenAddress: Address;
-  private customRpcClient: any; // Using any to avoid complex type issues with publicActionsL2
 
   constructor(
     private walletPrivateKey: Address,
     private sessionEntityKeyId: number,
     private agentWalletAddress: Address,
-    public config: AcpContractConfig = baseAcpConfig,
-    public customRpcUrl?: string
+    config: AcpContractConfig = baseAcpConfig,
+    customRpcUrl?: string
   ) {
-    this.chain = config.chain;
-    this.contractAddress = config.contractAddress;
+    super(config, customRpcUrl);
     this.paymentTokenAddress = config.paymentTokenAddress;
-    this.customRpcUrl = customRpcUrl;
-
-    this.customRpcClient = createPublicClient({
-      chain: this.chain,
-      transport: this.customRpcUrl ? http(this.customRpcUrl) : http(),
-    }).extend(publicActionsL2());
   }
 
   static async build(
@@ -109,7 +69,7 @@ class AcpContractClient {
         entityId: this.sessionEntityKeyId,
         isGlobalValidation: true,
       },
-    });
+    }) as any; // Type assertion to handle library compatibility issues
   }
 
   get sessionKeyClient() {
@@ -126,7 +86,7 @@ class AcpContractClient {
 
   private async calculateGasFees() {
     const { maxFeePerGas, maxPriorityFeePerGas } =
-      await this.customRpcClient.estimateFeesPerGas();
+      await this.publicClient.estimateFeesPerGas();
 
     let finalMaxFeePerGas = maxFeePerGas;
     let priorityFeeMultiplier = Number(this.config.priorityFeeMultiplier) || 2;
@@ -214,7 +174,7 @@ class AcpContractClient {
     return fromHex(contractLogs.data, "number");
   }
 
-  private formatAmount(amount: number) {
+  protected formatAmount(amount: number) {
     return parseUnits(amount.toString(), this.config.paymentTokenDecimals);
   }
 
@@ -245,18 +205,15 @@ class AcpContractClient {
     }
   }
 
-  async approveAllowance(
-    amount: number,
-    paymentTokenAddress: Address = this.paymentTokenAddress
-  ) {
+  async approveAllowance(amount: bigint) {
     try {
       const data = encodeFunctionData({
         abi: erc20Abi,
         functionName: "approve",
-        args: [this.contractAddress, this.formatAmount(amount)],
+        args: [this.contractAddress, amount],
       });
 
-      return await this.handleSendUserOperation(data, paymentTokenAddress);
+      return await this.handleSendUserOperation(data, this.paymentTokenAddress);
     } catch (error) {
       console.error(`Failed to approve allowance ${error}`);
       throw new Error("Failed to approve allowance");
@@ -266,15 +223,16 @@ class AcpContractClient {
   async createPayableMemo(
     jobId: number,
     content: string,
-    amount: number,
+    amount: bigint,
     recipient: Address,
-    feeAmount: number,
+    feeAmount: bigint,
     feeType: FeeType,
     nextPhase: AcpJobPhases,
-    type: MemoType.PAYABLE_REQUEST | MemoType.PAYABLE_TRANSFER_ESCROW,
-    expiredAt: Date,
-    token: Address = this.paymentTokenAddress
-  ) {
+    type: MemoType.PAYABLE_REQUEST | MemoType.PAYABLE_TRANSFER,
+    expiredAt?: Date,
+    token?: Address
+  ): Promise<Hash> {
+    const tokenAddress = token || this.paymentTokenAddress;
     let retries = 3;
     while (retries > 0) {
       try {
@@ -284,14 +242,14 @@ class AcpContractClient {
           args: [
             jobId,
             content,
-            token,
-            this.formatAmount(amount),
+            tokenAddress,
+            amount,
             recipient,
-            this.formatAmount(feeAmount),
+            feeAmount,
             feeType,
             type,
             nextPhase,
-            Math.floor(expiredAt.getTime() / 1000),
+            expiredAt ? Math.floor(expiredAt.getTime() / 1000) : 0,
           ],
         });
 
@@ -385,12 +343,12 @@ class AcpContractClient {
     }
   }
 
-  async setBudget(jobId: number, budget: number) {
+  async setBudget(jobId: number, budget: bigint) {
     try {
       const data = encodeFunctionData({
         abi: ACP_ABI,
         functionName: "setBudget",
-        args: [jobId, this.formatAmount(budget)],
+        args: [jobId, budget],
       });
 
       return await this.handleSendUserOperation(data);

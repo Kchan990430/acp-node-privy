@@ -1,5 +1,5 @@
 import AcpClient from "./acpClient";
-import { AcpJobPhases, MemoType } from "./acpContractClientV2";
+import { AcpJobPhases, MemoType } from "./baseContractClient";
 import { GenericPayload, PayloadType } from "./interfaces";
 import { tryParseJson } from "./utils";
 

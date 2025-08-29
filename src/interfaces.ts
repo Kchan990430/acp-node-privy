@@ -1,5 +1,6 @@
 import { Address, Hash } from "viem";
-import AcpContractClient, { AcpJobPhases, MemoType } from "./acpContractClientV2";
+import AcpContractClient from "./acpContractClientV2";
+import { AcpJobPhases, MemoType } from "./baseContractClient";
 import AcpJob from "./acpJob";
 import acpMemo from "./acpMemo";
 

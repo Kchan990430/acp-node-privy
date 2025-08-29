@@ -1,10 +1,11 @@
 import { Address, parseEther } from "viem";
 import { io } from "socket.io-client";
-import AcpContractClient, {
+import AcpContractClient from "./acpContractClientV2";
+import {
   AcpJobPhases,
   FeeType,
   MemoType,
-} from "./acpContractClientV2";
+} from "./baseContractClient";
 import AcpJob from "./acpJob";
 import AcpMemo from "./acpMemo";
 import AcpJobOffering from "./acpJobOffering";
@@ -58,12 +59,20 @@ class AcpClient {
     this.onEvaluate = options.onEvaluate || this.defaultOnEvaluate;
 
     // Keep original URL for WebSocket, we'll handle API calls differently
-    this.acpUrl = this.acpContractClient.config.acpUrl;
+    this.acpUrl = this.acpContractClient.configData.acpUrl;
     this.init();
   }
 
   private async defaultOnEvaluate(job: AcpJob) {
     await job.evaluate(true, "Evaluated by default");
+  }
+
+  private getWalletAddress(): Address {
+    const walletAddress = this.acpContractClient.walletAddress;
+    if (!walletAddress) {
+      throw new Error("Wallet address not available");
+    }
+    return walletAddress;
   }
 
   private getApiUrl(): string {
@@ -83,9 +92,9 @@ class AcpClient {
     
     const socket = io(this.acpUrl, {
       auth: {
-        walletAddress: this.acpContractClient.walletAddress,
+        walletAddress: this.getWalletAddress(),
         ...(this.onEvaluate !== this.defaultOnEvaluate && {
-          evaluatorAddress: this.acpContractClient.walletAddress,
+          evaluatorAddress: this.getWalletAddress(),
         }),
       },
       extraHeaders: {
@@ -249,7 +258,7 @@ class AcpClient {
   ) {
     const { jobId } = await this.acpContractClient.createJob(
       providerAddress,
-      evaluatorAddress || this.acpContractClient.walletAddress,
+      evaluatorAddress || this.getWalletAddress(),
       expiredAt
     );
 
@@ -422,7 +431,7 @@ class AcpClient {
     try {
       const response = await fetch(url, {
         headers: {
-          "wallet-address": this.acpContractClient.walletAddress,
+          "wallet-address": this.getWalletAddress(),
         },
       });
 
@@ -465,7 +474,7 @@ class AcpClient {
     try {
       const response = await fetch(url, {
         headers: {
-          "wallet-address": this.acpContractClient.walletAddress,
+          "wallet-address": this.getWalletAddress(),
         },
       });
 
@@ -508,7 +517,7 @@ class AcpClient {
     try {
       const response = await fetch(url, {
         headers: {
-          "wallet-address": this.acpContractClient.walletAddress,
+          "wallet-address": this.getWalletAddress(),
         },
       });
 
@@ -550,7 +559,7 @@ class AcpClient {
     try {
       const response = await fetch(url, {
         headers: {
-          "wallet-address": this.acpContractClient.walletAddress,
+          "wallet-address": this.getWalletAddress(),
         },
       });
 
@@ -596,7 +605,7 @@ class AcpClient {
     try {
       const response = await fetch(url, {
         headers: {
-          "wallet-address": this.acpContractClient.walletAddress,
+          "wallet-address": this.getWalletAddress(),
         },
       });
 
